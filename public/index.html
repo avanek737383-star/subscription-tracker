@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subscription &amp; Renewal Tracker</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0f1420;color:#eef2fb;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  /* Clear the Service Launcher Awake/✕ row when embedded in its frame. */
+  html.embedded body{padding-top:76px}
+  header{padding:18px 16px 6px;max-width:760px;margin:0 auto}
+  h1{margin:0;font-size:25px;letter-spacing:.2px}
+  .sub{color:#9fb0cc;font-size:13px;margin-top:4px}
+  main{max-width:760px;margin:0 auto;padding:10px 16px calc(28px + env(safe-area-inset-bottom))}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chip{background:#1a2236;border:1px solid #2b3a5c;color:#cfe0ff;border-radius:999px;
+    padding:8px 13px;font-size:13px;cursor:pointer;min-height:36px}
+  .chip.on{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700}
+  .summary{color:#9fb0cc;font-size:13px;margin:4px 0 12px}
+  .card{background:#161e30;border:1px solid #263453;border-radius:14px;
+    padding:14px;margin:0 0 10px;display:flex;gap:12px;align-items:flex-start}
+  .badge{flex:0 0 74px;text-align:center;border-radius:12px;padding:9px 4px;font-weight:800}
+  .badge .n{font-size:20px;line-height:1.1}.badge .u{font-size:10px;font-weight:600;opacity:.85}
+  .b-red{background:#5a1d24;color:#ffb4ba}.b-amber{background:#5a3d14;color:#ffd9a0}
+  .b-yellow{background:#4d4714;color:#f5ecaa}.b-green{background:#173d2a;color:#a7e8c3}
+  .b-gray{background:#27304a;color:#b9c6de}
+  .grow{flex:1;min-width:0}
+  .name{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+  .meta{color:#9fb0cc;font-size:13px;margin-top:3px;line-height:1.5;overflow-wrap:anywhere}
+  .notes{color:#c7d4ee;font-size:13px;margin-top:5px;line-height:1.45;overflow-wrap:anywhere}
+  .pill{display:inline-block;border:1px solid #35507f;border-radius:999px;
+    padding:1px 8px;font-size:11px;margin-right:4px;color:#cfe0ff}
+  .actions{display:flex;flex-direction:column;gap:6px}
+  button{font:inherit}
+  .small{background:#1a2236;border:1px solid #2b3a5c;color:#cfe0ff;border-radius:9px;
+    padding:7px 11px;font-size:13px;cursor:pointer;min-height:36px}
+  .add{width:100%;background:#2f6fed;border:0;color:#fff;font-weight:700;border-radius:12px;
+    padding:14px;font-size:15px;cursor:pointer;margin:6px 0 14px;min-height:48px}
+  .empty{color:#9fb0cc;text-align:center;padding:28px 10px;font-size:14px;line-height:1.6}
+  dialog{background:#161e30;color:#eef2fb;border:1px solid #35507f;border-radius:16px;
+    width:min(92vw,480px);padding:18px}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  label{display:block;font-size:13px;color:#9fb0cc;margin:12px 0 4px}
+  input,select,textarea{width:100%;background:#0f1420;color:#eef2fb;border:1px solid #2b3a5c;
+    border-radius:9px;padding:11px;font:inherit;font-size:15px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .dlg-btns{display:flex;gap:10px;margin-top:18px}
+  .save{flex:1;background:#2f6fed;border:0;color:#fff;font-weight:700;border-radius:10px;padding:13px;cursor:pointer}
+  .cancel{flex:1;background:#1a2236;border:1px solid #2b3a5c;color:#cfe0ff;border-radius:10px;padding:13px;cursor:pointer}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#22345c;
+    color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;
+    transition:opacity .25s;max-width:92vw;text-align:center;z-index:9}
+  #toast.show{opacity:1}
+</style></head><body>
+<header>
+  <h1>🔁 Subscriptions &amp; Renewals</h1>
+  <div class="sub" id="sub">Loading…</div>
+</header>
+<main>
+  <div class="chips" id="filters" role="tablist" aria-label="Reminder filter"></div>
+  <div class="summary" id="summary"></div>
+  <button class="add" id="addBtn">＋ Add subscription / renewal</button>
+  <div id="list"><div class="empty">Loading your renewals…</div></div>
+</main>
+
+<dialog id="dlg">
+  <h2 id="dlgTitle" style="margin:0;font-size:19px">Add entry</h2>
+  <label>Name *</label><input id="f_name" autocomplete="off" placeholder="e.g. Example Music">
+  <div class="row"><div><label>Category</label><input id="f_category" placeholder="Subscription"></div>
+  <div><label>Provider</label><input id="f_provider" placeholder="Optional"></div></div>
+  <div class="row"><div><label>Cost ($) — blank if unknown</label>
+    <input id="f_cost" type="number" min="0" step="0.01" inputmode="decimal"></div>
+  <div><label>Per</label><select id="f_period">
+    <option value="year">year</option><option value="month">month</option>
+    <option value="one-time">one-time</option><option value="unknown">unknown</option></select></div></div>
+  <div class="row"><div><label>Renewal / expiry date — blank if unknown</label>
+    <input id="f_date" type="date"></div>
+  <div><label>Auto-renew</label><select id="f_auto">
+    <option value="">unknown</option><option value="true">on</option>
+    <option value="false">off</option></select></div></div>
+  <label>Notes</label><textarea id="f_notes" rows="3"></textarea>
+  <div class="dlg-btns"><button class="cancel" id="cancelBtn">Cancel</button>
+  <button class="save" id="saveBtn">Save</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+if (window.self !== window.top) document.documentElement.classList.add('embedded');
+const $ = id => document.getElementById(id);
+const FILTERS = [
+  ['all','All'], ['7','Due ≤ 7 days'], ['30','Due ≤ 30 days'],
+  ['90','Due ≤ 90 days'], ['unknown','Date unknown']];
+let entries = [], filter = 'all', editingId = null;
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g,
+  c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function badge(e){
+  if (e.days_left === null) return ['b-gray','?','date unknown'];
+  if (e.days_left < 0) return ['b-red', Math.abs(e.days_left), 'days overdue'];
+  if (e.days_left === 0) return ['b-red','Today','renewal day'];
+  const cls = e.days_left<=7?'b-red':e.days_left<=30?'b-amber':e.days_left<=90?'b-yellow':'b-green';
+  return [cls, e.days_left, e.days_left===1?'day left':'days left'];
+}
+function fmtDate(iso){
+  if(!iso) return 'date unknown';
+  return new Date(iso+'T12:00:00').toLocaleDateString(undefined,
+    {weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+function costText(e){
+  if (e.cost === null || e.cost === undefined) return 'cost unknown';
+  const per = {year:'/yr',month:'/mo','one-time':' one-time',unknown:''}[e.period]||'';
+  return '$'+Number(e.cost).toLocaleString(undefined,{minimumFractionDigits:2})+per;
+}
+function visible(){
+  if (filter==='all') return entries;
+  if (filter==='unknown') return entries.filter(e=>e.days_left===null);
+  const n=+filter;
+  return entries.filter(e=>e.days_left!==null && e.days_left<=n);
+}
+function render(){
+  $('filters').innerHTML = FILTERS.map(([k,label])=>{
+    const count = k==='all'?entries.length
+      : k==='unknown'?entries.filter(e=>e.days_left===null).length
+      : entries.filter(e=>e.days_left!==null && e.days_left<=+k).length;
+    return `<button class="chip ${filter===k?'on':''}" data-f="${k}">${label} · ${count}</button>`;
+  }).join('');
+  document.querySelectorAll('#filters .chip').forEach(b=>
+    b.onclick=()=>{filter=b.dataset.f; render();});
+  const annual = entries.reduce((s,e)=> s + (e.cost==null?0
+    : e.period==='year'?e.cost : e.period==='month'?e.cost*12 : 0), 0);
+  const next = entries.find(e=>e.days_left!==null && e.days_left>=0);
+  $('summary').textContent =
+    `${entries.length} tracked · known recurring cost ≈ $${annual.toLocaleString(undefined,{maximumFractionDigits:0})}/yr` +
+    (next?` · next: ${next.name} in ${next.days_left} day${next.days_left===1?'':'s'}`:'');
+  const list = visible();
+  $('list').innerHTML = list.length ? list.map(e=>{
+    const [cls,n,u]=badge(e);
+    const auto = e.auto_renew===true?'auto-renew on'
+      : e.auto_renew===false?'auto-renew off':'auto-renew unknown';
+    return `<div class="card">
+      <div class="badge ${cls}"><div class="n">${n}</div><div class="u">${u}</div></div>
+      <div class="grow"><div class="name">${esc(e.name)}</div>
+        <div class="meta"><span class="pill">${esc(e.category)}</span>${e.provider?esc(e.provider)+' · ':''}${costText(e)}<br>
+        Renews / expires: <b>${fmtDate(e.renewal_date)}</b> · ${auto}</div>
+        ${e.notes?`<div class="notes">${esc(e.notes)}</div>`:''}
+      </div>
+      <div class="actions">
+        <button class="small" data-edit="${e.id}">Edit</button>
+        <button class="small" data-del="${e.id}">Delete</button>
+      </div></div>`;
+  }).join('') : `<div class="empty">Nothing in this view.<br>Tap “Add” to track a renewal.</div>`;
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openDlg(b.dataset.edit));
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>del(b.dataset.del));
+}
+async function load(){
+  try{
+    const r = await fetch('/api/entries'); if(!r.ok) throw new Error(r.status);
+    const d = await r.json(); entries = d.entries;
+    $('sub').textContent = `Sorted by next renewal · as of ${fmtDate(d.today)} · v${d.version} · tailnet-only`;
+    render();
+  }catch(err){
+    $('sub').textContent = 'Could not load — is the NUC service running?';
+    $('list').innerHTML = `<div class="empty">Load failed (${esc(err.message)}).<br>
+      On the NUC: sudo rc-service subscription-tracker restart</div>`;
+  }
+}
+function openDlg(id){
+  editingId = id || null;
+  const e = entries.find(x=>x.id===id) || {};
+  $('dlgTitle').textContent = id ? 'Edit entry' : 'Add entry';
+  $('f_name').value=e.name||''; $('f_category').value=e.category||'Subscription';
+  $('f_provider').value=e.provider||''; $('f_cost').value=e.cost??'';
+  $('f_period').value=e.period||'year'; $('f_date').value=e.renewal_date||'';
+  $('f_auto').value=e.auto_renew===true?'true':e.auto_renew===false?'false':'';
+  $('f_notes').value=e.notes||'';
+  $('dlg').showModal(); $('f_name').focus();
+}
+$('addBtn').onclick=()=>openDlg(null);
+$('cancelBtn').onclick=()=>$('dlg').close();
+$('saveBtn').onclick=async()=>{
+  const name=$('f_name').value.trim();
+  if(!name){ toast('Name is required'); $('f_name').focus(); return; }
+  const payload={name, category:$('f_category').value.trim(),
+    provider:$('f_provider').value.trim(),
+    cost:$('f_cost').value===''?null:Number($('f_cost').value),
+    period:$('f_period').value, renewal_date:$('f_date').value||null,
+    auto_renew:$('f_auto').value===''?null:$('f_auto').value==='true',
+    notes:$('f_notes').value.trim()};
+  $('saveBtn').disabled=true; $('saveBtn').textContent='Saving…';
+  try{
+    const r=await fetch(editingId?`/api/entries/${editingId}`:'/api/entries',
+      {method:editingId?'PUT':'POST',headers:{'Content-Type':'application/json'},
+       body:JSON.stringify(payload)});
+    const d=await r.json(); if(!r.ok) throw new Error(d.error||r.status);
+    $('dlg').close(); toast(editingId?'Saved ✓':'Added ✓'); await load();
+  }catch(err){ toast('Save failed: '+err.message); }
+  $('saveBtn').disabled=false; $('saveBtn').textContent='Save';
+};
+async function del(id){
+  const e=entries.find(x=>x.id===id);
+  if(!confirm(`Delete “${e?e.name:id}”?`)) return;
+  try{
+    const r=await fetch(`/api/entries/${id}`,{method:'DELETE'});
+    if(!r.ok) throw new Error((await r.json()).error||r.status);
+    toast('Deleted ✓'); await load();
+  }catch(err){ toast('Delete failed: '+err.message); }
+}
+load();
+</script></body></html>
