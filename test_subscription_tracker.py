@@ -77,5 +77,19 @@ class Http(unittest.TestCase):
         code, d = self.req("GET", "/api/health")
         self.assertTrue(d["ok"])
 
+class Page(unittest.TestCase):
+    def test_page_is_its_own_scroll_container(self):
+        # Regression (Dec 15, 2026): inside the Service Launcher's fixed
+        # viewer iframe on iOS the list would not scroll at all. The page
+        # must carry an explicit momentum scroll region, contain its
+        # overscroll so the hub behind stays still, and clear the
+        # launcher Awake/X row including the safe-area inset.
+        html = (Path(__file__).parent / "public" / "index.html").read_text()
+        self.assertIn("overflow-y:auto", html)
+        self.assertIn("-webkit-overflow-scrolling:touch", html)
+        self.assertIn("overscroll-behavior:contain", html)
+        self.assertIn("touch-action:pan-y", html)
+        self.assertIn("calc(env(safe-area-inset-top) + 76px)", html)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -6,8 +6,17 @@
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:#0f1420;color:#eef2fb;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-  /* Clear the Service Launcher Awake/✕ row when embedded in its frame. */
-  html.embedded body{padding-top:76px}
+  /* The page is its own scroll container. Inside the Service Launcher's
+     fixed viewer frame on iOS, a plain document in an iframe can refuse
+     to scroll (Andrew, Dec 15: list would not move in iPhone Mirroring);
+     an explicit overflow region with momentum scrolling always can, and
+     overscroll containment keeps the hub behind it still. */
+  html,body{height:100%}
+  body{overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;touch-action:pan-y}
+  /* Clear the Service Launcher Awake/✕ row when embedded in its frame:
+     that row sits below the safe-area inset, so the padding must too. */
+  html.embedded body{padding-top:calc(env(safe-area-inset-top) + 76px)}
   header{padding:18px 16px 6px;max-width:760px;margin:0 auto}
   h1{margin:0;font-size:25px;letter-spacing:.2px}
   .sub{color:#9fb0cc;font-size:13px;margin-top:4px}

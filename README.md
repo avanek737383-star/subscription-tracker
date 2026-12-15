@@ -34,3 +34,10 @@ Tests: `python3 -m unittest test_subscription_tracker -v`
 (generic fixtures + temp data file; never touches real entries).
 
 Version: see `VERSION`.
+
+- v1.0.1 (Dec 15, 2026): the page is its own momentum scroll container
+  (`overflow-y:auto` + `-webkit-overflow-scrolling:touch` +
+  `overscroll-behavior:contain`), so the list scrolls inside the Service
+  Launcher's fixed viewer frame on iOS instead of refusing to move;
+  embedded top padding now includes the safe-area inset so the title
+  clears the launcher Awake/✕ row.
