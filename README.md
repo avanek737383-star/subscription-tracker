@@ -35,6 +35,10 @@ Tests: `python3 -m unittest test_subscription_tracker -v`
 
 Version: see `VERSION`.
 
+- v1.0.2 (Dec 15, 2026): follows the phone's automatic light/dark
+  appearance (`prefers-color-scheme` + `color-scheme: light dark`) with
+  neutral surfaces in both modes instead of the fixed navy theme;
+  countdown badges, dialog, form controls, and toast are theme-aware too.
 - v1.0.1 (Dec 15, 2026): the page is its own momentum scroll container
   (`overflow-y:auto` + `-webkit-overflow-scrolling:touch` +
   `overscroll-behavior:contain`), so the list scrolls inside the Service

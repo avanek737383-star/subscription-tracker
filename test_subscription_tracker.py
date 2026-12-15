@@ -91,5 +91,18 @@ class Page(unittest.TestCase):
         self.assertIn("touch-action:pan-y", html)
         self.assertIn("calc(env(safe-area-inset-top) + 76px)", html)
 
+    def test_page_follows_auto_light_dark(self):
+        # Regression (Dec 15, 2026): Andrew's phone cycles light/dark
+        # automatically, so the tracker must follow it instead of staying
+        # fixed navy. Pin the media query, native control scheme, and the
+        # absence of the old navy surface colours.
+        html = (Path(__file__).parent / "public" / "index.html").read_text()
+        self.assertIn("color-scheme:light dark", html)
+        self.assertIn("@media (prefers-color-scheme:dark)", html)
+        self.assertIn("--bg:#f4f6f8", html)
+        self.assertIn("--bg:#111418", html)
+        for navy in ("#0f1420", "#161e30", "#1a2236", "#263453"):
+            self.assertNotIn(navy, html)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
