@@ -104,5 +104,16 @@ class Page(unittest.TestCase):
         for navy in ("#0f1420", "#161e30", "#1a2236", "#263453"):
             self.assertNotIn(navy, html)
 
+    def test_page_is_app_not_webpage(self):
+        # Andrew Dec 27, 2026: in Aero the shell title bar / phone app
+        # already names it — no big title/subtitle, content fills window.
+        html = (Path(__file__).parent / "public" / "index.html").read_text()
+        self.assertNotIn("<h1>", html)
+        self.assertNotIn("Sorted by next renewal", html)
+        self.assertNotIn("max-width:760px", html)
+        self.assertIn("grid-template-columns:repeat(2", html)
+        self.assertIn("embedded-aero", html)
+        self.assertIn('id="addBtn"', html)  # CRUD controls survive
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
